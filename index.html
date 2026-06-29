@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>프리미엄 타이머 & 스톱워치</title>
+  <style>
+    :root {
+      --bg: #0f0f23;
+      --card: rgba(255, 255, 255, 0.075);
+      --card-strong: rgba(255, 255, 255, 0.11);
+      --accent: #748ffc;
+      --accent-2: #91a7ff;
+      --text: #f8f9ff;
+      --muted: #a8abc6;
+      --danger: #ff6b6b;
+      --success: #69db7c;
+      --warning: #ffd43b;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+      --radius: 28px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(116, 143, 252, 0.28), transparent 30%),
+        radial-gradient(circle at 90% 20%, rgba(145, 167, 255, 0.16), transparent 34%),
+        radial-gradient(circle at 50% 100%, rgba(105, 219, 124, 0.10), transparent 30%),
+        var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: min(960px, 100%);
+      position: relative;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      color: var(--accent-2);
+      background: rgba(255, 255, 255, 0.055);
+      backdrop-filter: blur(18px);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(28px, 6vw, 54px);
+      line-height: 1.05;
+      letter-spacing: -0.05em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(14px, 2.4vw, 17px);
+    }
+
+    .panel {
+      background: linear-gradient(145deg, rgba(255,255,255,0.11), rgba(255,255,255,0.045));
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(24px);
+      padding: clamp(18px, 4vw, 34px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      background: linear-gradient(135deg, rgba(116, 143, 252, 0.22), transparent 38%, rgba(255,255,255,0.06));
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: rgba(255,255,255,0.055);
+      padding: 8px;
+      border-radius: 20px;
+      margin-bottom: 28px;
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 15px;
+      padding: 15px 12px;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .tab.active {
+      color: white;
+      background: linear-gradient(135deg, var(--accent), #5c7cfa);
+      box-shadow: 0 12px 30px rgba(116, 143, 252, 0.35);
+    }
+
+    .mode {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .mode.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .display-wrap {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .progress-box {
+      position: relative;
+      width: min(340px, 78vw);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      filter: drop-shadow(0 0 22px rgba(116, 143, 252, 0.2));
+    }
+
+    .track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 14;
+    }
+
+    .progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 14;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.18s linear, stroke 0.2s ease;
+    }
+
+    .center-info {
+      position: absolute;
+      inset: 18%;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.085), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.10);
+    }
+
+    .time {
+      font-variant-numeric: tabular-nums;
+      font-weight: 900;
+      letter-spacing: -0.055em;
+      font-size: clamp(42px, 9vw, 78px);
+      line-height: 0.95;
+      text-shadow: 0 0 32px rgba(116, 143, 252, 0.34);
+    }
+
+    .ms {
+      display: block;
+      margin-top: 8px;
+      font-size: clamp(18px, 3vw, 24px);
+      color: var(--accent-2);
+      letter-spacing: 0;
+    }
+
+    .state {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: grid;
+      gap: 16px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 16px;
+      padding: 15px 20px;
+      font-weight: 900;
+      font-size: 16px;
+      color: white;
+      cursor: pointer;
+      min-width: 106px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.10);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,0.14);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), #5c7cfa);
+      box-shadow: 0 16px 36px rgba(116, 143, 252, 0.33);
+    }
+
+    .btn.danger {
+      background: rgba(255, 107, 107, 0.16);
+      color: #ffc9c9;
+    }
+
+    .btn.success {
+      background: rgba(105, 219, 124, 0.14);
+      color: #b2f2bb;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .section-title {
+      margin: 4px 0 10px;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .preset {
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 14px;
+      padding: 12px 8px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.065);
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .preset.active,
+    .preset:hover {
+      color: white;
+      background: rgba(116, 143, 252, 0.22);
+      border-color: rgba(116, 143, 252, 0.7);
+    }
+
+    .custom-time {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      margin: 0 0 6px 4px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 14px 12px;
+      background: rgba(0,0,0,0.18);
+      color: white;
+      font-size: 16px;
+      font-weight: 800;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(116, 143, 252, 0.15);
+    }
+
+    .lap-card {
+      margin-top: 28px;
+      background: rgba(0,0,0,0.16);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 22px;
+      padding: 18px;
+    }
+
+    .lap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .small-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 9px 12px;
+      color: #ffc9c9;
+      background: rgba(255,107,107,0.12);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .laps {
+      display: grid;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .lap-item {
+      display: grid;
+      grid-template-columns: 68px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 13px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.055);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .lap-item strong {
+      color: white;
+      font-size: 15px;
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 24px 10px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.035);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 10px 0 0;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      min-width: 250px;
+      text-align: center;
+      padding: 14px 18px;
+      border-radius: 16px;
+      color: white;
+      background: rgba(26, 28, 55, 0.92);
+      border: 1px solid rgba(116, 143, 252, 0.45);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+      backdrop-filter: blur(18px);
+      transition: all 0.26s ease;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 760px) {
+      body {
+        align-items: flex-start;
+        padding-top: 18px;
+      }
+
+      .display-wrap {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .panel {
+        border-radius: 24px;
+      }
+
+      .preset-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .custom-time {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .custom-time .btn {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+
+      .button-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .btn {
+        min-width: auto;
+        width: 100%;
+      }
+
+      .lap-item {
+        grid-template-columns: 54px 1fr;
+      }
+
+      .lap-item span:last-child {
+        grid-column: 2;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .time {
+        font-size: 40px;
+      }
+
+      .tabs {
+        gap: 7px;
+      }
+
+      .tab {
+        font-size: 14px;
+        padding: 13px 8px;
+      }
+
+      .preset-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="eyebrow">⏱️ 집중 시간을 품격 있게 관리하세요</div>
+      <h1>타이머 & 스톱워치</h1>
+      <p class="subtitle">랩 기록 저장 · 카운트다운 알림 · 원형 프로그레스 애니메이션</p>
+    </header>
+
+    <section class="panel">
+      <div class="content">
+        <nav class="tabs" aria-label="모드 선택">
+          <button class="tab active" data-tab="stopwatch">스톱워치</button>
+          <button class="tab" data-tab="timer">카운트다운 타이머</button>
+        </nav>
+
+        <section id="stopwatch" class="mode active">
+          <div class="display-wrap">
+            <div class="progress-box">
+              <svg viewBox="0 0 240 240" aria-hidden="true">
+                <circle class="track" cx="120" cy="120" r="103"></circle>
+                <circle id="swProgress" class="progress" cx="120" cy="120" r="103"></circle>
+              </svg>
+              <div class="center-info">
+                <div>
+                  <div id="swTime" class="time">00:00<span class="ms">.00</span></div>
+                  <div id="swState" class="state">대기 중</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <div class="button-row">
+                <button id="swStart" class="btn primary">시작</button>
+                <button id="swLap" class="btn success" disabled>랩 기록</button>
+                <button id="swReset" class="btn danger">초기화</button>
+              </div>
+              <p class="hint">스톱워치의 랩 기록은 브라우저 localStorage에 자동 저장됩니다. 새로고침해도 기록이 유지됩니다.</p>
+            </div>
+          </div>
+
+          <div class="lap-card">
+            <div class="lap-head">
+              <h2 class="section-title">랩 기록</h2>
+              <button id="clearLaps" class="small-btn">전체 삭제</button>
+            </div>
+            <div id="laps" class="laps"></div>
+          </div>
+        </section>
+
+        <section id="timer" class="mode">
+          <div class="display-wrap">
+            <div class="progress-box">
+              <svg viewBox="0 0 240 240" aria-hidden="true">
+                <circle class="track" cx="120" cy="120" r="103"></circle>
+                <circle id="timerProgress" class="progress" cx="120" cy="120" r="103"></circle>
+              </svg>
+              <div class="center-info">
+                <div>
+                  <div id="timerTime" class="time">05:00<span class="ms">남음</span></div>
+                  <div id="timerState" class="state">5분 프리셋</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <div>
+                <h2 class="section-title">프리셋 선택</h2>
+                <div class="preset-grid">
+                  <button class="preset" data-sec="60">1분</button>
+                  <button class="preset" data-sec="180">3분</button>
+                  <button class="preset active" data-sec="300">5분</button>
+                  <button class="preset" data-sec="600">10분</button>
+                  <button class="preset" data-sec="1500">25분</button>
+                </div>
+              </div>
+
+              <div>
+                <h2 class="section-title">커스텀 설정</h2>
+                <div class="custom-time">
+                  <div class="field">
+                    <label for="hours">시</label>
+                    <input id="hours" type="number" min="0" max="23" value="0" inputmode="numeric">
+                  </div>
+                  <div class="field">
+                    <label for="minutes">분</label>
+                    <input id="minutes" type="number" min="0" max="59" value="5" inputmode="numeric">
+                  </div>
+                  <div class="field">
+                    <label for="seconds">초</label>
+                    <input id="seconds" type="number" min="0" max="59" value="0" inputmode="numeric">
+                  </div>
+                  <button id="applyCustom" class="btn">적용</button>
+                </div>
+              </div>
+
+              <div class="button-row">
+                <button id="timerStart" class="btn primary">시작</button>
+                <button id="timerReset" class="btn danger">초기화</button>
+              </div>
+              <p class="hint">타이머가 끝나면 알림음이 재생됩니다. 일부 모바일 브라우저에서는 첫 터치 이후 알림음이 활성화됩니다.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">알림</div>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => document.querySelectorAll(selector);
+
+    const CIRC = 2 * Math.PI * 103;
+    const swProgress = $("#swProgress");
+    const timerProgress = $("#timerProgress");
+    [swProgress, timerProgress].forEach(circle => {
+      circle.style.strokeDasharray = CIRC;
+      circle.style.strokeDashoffset = CIRC;
+    });
+
+    function toast(message) {
+      const el = $("#toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function pad(num, size = 2) {
+      return String(num).padStart(size, "0");
+    }
+
+    function formatTime(ms, showCentiseconds = true) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const centiseconds = Math.floor((ms % 1000) / 10);
+
+      if (hours > 0) {
+        return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}${showCentiseconds ? `<span class="ms">.${pad(centiseconds)}</span>` : ""}`;
+      }
+      return `${pad(minutes)}:${pad(seconds)}${showCentiseconds ? `<span class="ms">.${pad(centiseconds)}</span>` : ""}`;
+    }
+
+    function formatTimer(ms) {
+      const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      if (hours > 0) return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}<span class="ms">남음</span>`;
+      return `${pad(minutes)}:${pad(seconds)}<span class="ms">남음</span>`;
+    }
+
+    function setProgress(circle, ratio) {
+      const safeRatio = Math.min(1, Math.max(0, ratio));
+      circle.style.strokeDashoffset = CIRC * (1 - safeRatio);
+      if (safeRatio > 0.85) circle.style.stroke = "var(--success)";
+      else if (safeRatio > 0.65) circle.style.stroke = "var(--warning)";
+      else circle.style.stroke = "var(--accent)";
+    }
+
+    // 탭 전환
+    $$(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        $$(".tab").forEach(t => t.classList.remove("active"));
+        $$(".mode").forEach(m => m.classList.remove("active"));
+        tab.classList.add("active");
+        $("#" + tab.dataset.tab).classList.add("active");
+      });
+    });
+
+    // 스톱워치
+    let swRunning = false;
+    let swStartTime = 0;
+    let swElapsed = 0;
+    let swRaf = null;
+    let laps = JSON.parse(localStorage.getItem("premiumStopwatchLaps") || "[]");
+
+    function saveLaps() {
+      localStorage.setItem("premiumStopwatchLaps", JSON.stringify(laps));
+    }
+
+    function renderLaps() {
+      const box = $("#laps");
+      if (!laps.length) {
+        box.innerHTML = `<div class="empty">아직 저장된 랩 기록이 없습니다.</div>`;
+        return;
+      }
+
+      box.innerHTML = laps.map((lap, idx) => `
+        <div class="lap-item">
+          <strong>#${laps.length - idx}</strong>
+          <span>${lap.timeText}</span>
+          <span>${lap.savedAt}</span>
+        </div>
+      `).join("");
+    }
+
+    function updateStopwatch() {
+      const now = performance.now();
+      const current = swRunning ? swElapsed + (now - swStartTime) : swElapsed;
+      $("#swTime").innerHTML = formatTime(current, true);
+      setProgress(swProgress, (current % 60000) / 60000);
+      if (swRunning) swRaf = requestAnimationFrame(updateStopwatch);
+    }
+
+    $("#swStart").addEventListener("click", () => {
+      if (!swRunning) {
+        swRunning = true;
+        swStartTime = performance.now();
+        $("#swStart").textContent = "일시정지";
+        $("#swLap").disabled = false;
+        $("#swState").textContent = "측정 중";
+        updateStopwatch();
+      } else {
+        swRunning = false;
+        swElapsed += performance.now() - swStartTime;
+        cancelAnimationFrame(swRaf);
+        $("#swStart").textContent = "계속";
+        $("#swState").textContent = "일시정지";
+        updateStopwatch();
+      }
+    });
+
+    $("#swLap").addEventListener("click", () => {
+      const current = swRunning ? swElapsed + (performance.now() - swStartTime) : swElapsed;
+      const timeText = formatTime(current, true).replace(/<[^>]*>/g, "");
+      const now = new Date();
+      laps.unshift({
+        time: current,
+        timeText,
+        savedAt: `${pad(now.getHours())}:${pad(now.getMinutes())}`
+      });
+      laps = laps.slice(0, 50);
+      saveLaps();
+      renderLaps();
+      toast(`랩 기록 저장: ${timeText}`);
+    });
+
+    $("#swReset").addEventListener("click", () => {
+      swRunning = false;
+      swElapsed = 0;
+      cancelAnimationFrame(swRaf);
+      $("#swStart").textContent = "시작";
+      $("#swLap").disabled = true;
+      $("#swState").textContent = "대기 중";
+      $("#swTime").innerHTML = `00:00<span class="ms">.00</span>`;
+      setProgress(swProgress, 0);
+    });
+
+    $("#clearLaps").addEventListener("click", () => {
+      laps = [];
+      saveLaps();
+      renderLaps();
+      toast("랩 기록을 모두 삭제했습니다.");
+    });
+
+    renderLaps();
+
+    // 타이머
+    let timerRunning = false;
+    let timerDuration = 300000;
+    let timerRemaining = 300000;
+    let timerEndTime = 0;
+    let timerRaf = null;
+    let audioCtx = null;
+
+    function updateTimerDisplay() {
+      $("#timerTime").innerHTML = formatTimer(timerRemaining);
+      setProgress(timerProgress, timerDuration ? (timerDuration - timerRemaining) / timerDuration : 0);
+    }
+
+    function playAlarm() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [880, 660, 880, 990];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.frequency.value = freq;
+          osc.type = "sine";
+          gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + i * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.22, audioCtx.currentTime + i * 0.18 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + i * 0.18 + 0.16);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + i * 0.18);
+          osc.stop(audioCtx.currentTime + i * 0.18 + 0.17);
+        });
+      } catch (e) {
+        console.warn("알림음 재생 실패", e);
+      }
+    }
+
+    function setTimer(ms, label = "커스텀 타이머") {
+      timerDuration = ms;
+      timerRemaining = ms;
+      timerRunning = false;
+      cancelAnimationFrame(timerRaf);
+      $("#timerStart").textContent = "시작";
+      $("#timerState").textContent = label;
+      updateTimerDisplay();
+    }
+
+    function timerTick() {
+      timerRemaining = Math.max(0, timerEndTime - performance.now());
+      updateTimerDisplay();
+
+      if (timerRemaining <= 0) {
+        timerRunning = false;
+        $("#timerStart").textContent = "시작";
+        $("#timerState").textContent = "완료";
+        setProgress(timerProgress, 1);
+        playAlarm();
+        toast("타이머가 완료되었습니다!");
+        return;
+      }
+
+      if (timerRunning) timerRaf = requestAnimationFrame(timerTick);
+    }
+
+    $$(".preset").forEach(btn => {
+      btn.addEventListener("click", () => {
+        $$(".preset").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const sec = Number(btn.dataset.sec);
+        $("#hours").value = Math.floor(sec / 3600);
+        $("#minutes").value = Math.floor((sec % 3600) / 60);
+        $("#seconds").value = sec % 60;
+        setTimer(sec * 1000, `${btn.textContent} 프리셋`);
+      });
+    });
+
+    $("#applyCustom").addEventListener("click", () => {
+      const h = Math.max(0, Math.min(23, Number($("#hours").value) || 0));
+      const m = Math.max(0, Math.min(59, Number($("#minutes").value) || 0));
+      const s = Math.max(0, Math.min(59, Number($("#seconds").value) || 0));
+      const total = (h * 3600 + m * 60 + s) * 1000;
+
+      if (total <= 0) {
+        toast("1초 이상으로 설정해 주세요.");
+        return;
+      }
+
+      $$(".preset").forEach(b => b.classList.remove("active"));
+      setTimer(total, "커스텀 타이머");
+      toast("커스텀 시간이 적용되었습니다.");
+    });
+
+    $("#timerStart").addEventListener("click", async () => {
+      if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
+
+      if (!timerRunning) {
+        if (timerRemaining <= 0) timerRemaining = timerDuration;
+        timerRunning = true;
+        timerEndTime = performance.now() + timerRemaining;
+        $("#timerStart").textContent = "일시정지";
+        $("#timerState").textContent = "카운트다운 중";
+        timerTick();
+      } else {
+        timerRunning = false;
+        cancelAnimationFrame(timerRaf);
+        timerRemaining = Math.max(0, timerEndTime - performance.now());
+        $("#timerStart").textContent = "계속";
+        $("#timerState").textContent = "일시정지";
+        updateTimerDisplay();
+      }
+    });
+
+    $("#timerReset").addEventListener("click", () => {
+      setTimer(timerDuration, "초기화 완료");
+      toast("타이머가 초기화되었습니다.");
+    });
+
+    updateStopwatch();
+    updateTimerDisplay();
+  </script>
+</body>
+</html>
